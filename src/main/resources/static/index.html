@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Order Management</title>
+</head>
+<body>
+
+<h2>Login</h2>
+<input type="text" id="username" placeholder="Username" />
+<input type="password" id="password" placeholder="Password" />
+<button onclick="login()">Login</button>
+
+<hr>
+
+<h2>Create Order</h2>
+<input type="text" id="customerName" placeholder="Customer Name" />
+<input type="text" id="productName" placeholder="Product Name" />
+<input type="number" id="quantity" placeholder="Quantity" />
+<input type="number" id="price" placeholder="Price" />
+<button onclick="createOrder()">Create Order</button>
+
+<hr>
+
+<h2>Orders</h2>
+<button onclick="fetchOrders()">Refresh Orders</button>
+
+<table border="1">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Customer</th>
+            <th>Product</th>
+            <th>Quantity</th>
+            <th>Price</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody id="orderTable"></tbody>
+</table>
+
+<script>
+
+let token = localStorage.getItem("token") || "";
+
+function login() {
+    fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            username: document.getElementById("username").value,
+            password: document.getElementById("password").value
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        token = data.token;
+        localStorage.setItem("token", token);
+        alert("Login successful");
+        fetchOrders();
+    })
+    .catch(() => alert("Login failed"));
+}
+
+function createOrder() {
+
+    if (!token) {
+        alert("Please login first");
+        return;
+    }
+
+    fetch("/api/orders", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify({
+            customerName: document.getElementById("customerName").value,
+            productName: document.getElementById("productName").value,
+            quantity: parseInt(document.getElementById("quantity").value),
+            price: parseFloat(document.getElementById("price").value)
+        })
+    })
+    .then(() => {
+        fetchOrders();
+    });
+}
+
+function fetchOrders() {
+
+    if (!token) {
+        alert("Please login first");
+        return;
+    }
+
+    fetch("/api/orders", {
+        headers: {
+            "Authorization": "Bearer " + token
+        }
+    })
+    .then(res => res.json())
+    .then(data => {
+        let table = document.getElementById("orderTable");
+        table.innerHTML = "";
+
+        data.forEach(order => {
+            table.innerHTML += `
+                <tr>
+                    <td>${order.id}</td>
+                    <td>${order.customerName}</td>
+                    <td>${order.productName}</td>
+                    <td>${order.quantity}</td>
+                    <td>${order.price}</td>
+                    <td>
+                        <button onclick="deleteOrder(${order.id})">Delete</button>
+                    </td>
+                </tr>
+            `;
+        });
+    });
+}
+
+function deleteOrder(id) {
+    fetch("/api/orders/" + id, {
+        method: "DELETE",
+        headers: {
+            "Authorization": "Bearer " + token
+        }
+    })
+    .then(() => fetchOrders());
+}
+
+</script>
+
+</body>
+</html>

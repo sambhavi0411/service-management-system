@@ -1,0 +1,17 @@
+# Maven
+target/
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Mac
+.DS_Store
+
+# Docker
+*.tar
+
+# Environment
+.env
